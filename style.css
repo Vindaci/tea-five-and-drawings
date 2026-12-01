@@ -133,7 +133,6 @@ body:has(.viewer[open]) { overflow: hidden; }
 
 
 @media (max-width: 700px) {
-  .frame { width: 86%; }
   .site-header { display: block; padding-block: 1rem; }
   .site-header nav { margin-top: .5rem; gap: .2rem 1rem; }
   .site-header nav a { font-size: .82rem; }
@@ -145,11 +144,7 @@ body:has(.viewer[open]) { overflow: hidden; }
   #architecture .opener header, #drafting .opener header { padding-left: 0; }
   .opener .piece { width: 100%; }
   .portrait-left .piece { width: 85%; }
-  .plate, [data-spread="loose-sheets"] { width: 100%; margin-inline: 0; grid-template-columns: 1fr; gap: 1.75rem; }
-  .plate + .plate, .opener + .plate { margin-top: 4rem; }
-  .photo-set, [data-spread].photo-set { width: 100%; margin-inline: 0; }
-  .photo-row { flex-direction: column; gap: 1.75rem; }
-  .photo-row > .piece { width: 100%; flex: auto; }
+  .plate + .plate, .opener + .plate { margin-top: 3.25rem; }
 }
 
 .figure-series {
@@ -166,8 +161,21 @@ h1, h2 { font-optical-sizing: auto; }
 #drawing .plate, #drawing .study-heading { width: 86%; margin-inline: auto; }
 .study-heading { font: 450 1.4rem/1.2 var(--serif); margin-block: clamp(4rem,7vw,7rem) 1.5rem; }
 @media (max-width: 700px) {
-  #drawing .plate, #drawing .study-heading, #field .opener, #field [data-spread="courtyard-study"] { width: 100%; margin-inline: 0; }
-  .observation-series { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .frame { width: 92%; }
+  h1 { font-size: clamp(2.75rem, 10vw, 3.4rem); }
+  .plate, .photo-set, .photo-row, [data-spread="loose-sheets"].photo-set {
+    gap: clamp(.35rem, 1.8vw, .8rem);
+  }
+  .pair, .views, .photo-set, .figure-series, .observation-series,
+  #drawing .plate, #drawing .study-heading,
+  #field .opener, #field [data-spread="courtyard-study"],
+  [data-spread="loose-sheets"].photo-set {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .sequence, .archive { width: 92%; }
+  .spread-caption { margin-top: .2rem; }
+  .viewer-actions button { min-height: 44px; }
 }
 
 .spread-caption {
