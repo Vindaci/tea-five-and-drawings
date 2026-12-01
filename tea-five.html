@@ -1083,7 +1083,7 @@ const TeaAtlas = (() => {
   const pieceClasses = ["team-red", "team-green", "team-black", "team-yellow"];
   const pieceColors = ["#c45247", "#28624d", "#252a28", "#e8b93b"];
 
-  let language = "zh";
+  let language;
   let game = TeaGame.newGame();
   let selected = 0;
   let inspecting = false;
@@ -1450,18 +1450,22 @@ const TeaAtlas = (() => {
   });
 
   const refreshAtlas = TeaAtlas.bind(() => game, () => language);
-  languageButtons.forEach(button => button.addEventListener("click", () => {
-    language = button.dataset.language;
+  function setLanguage(nextLanguage) {
+    language = nextLanguage;
     document.documentElement.lang = t("zh-CN", "en");
     document.title = t("茶路五连｜《空位》桌游", "Tea Five | Empty Space");
     staticText.forEach(([node, zh, en]) => { node.textContent = t(zh, en); });
     staticLabels.forEach(([node, zh, en]) => node.setAttribute("aria-label", t(zh, en)));
-    languageButtons.forEach(control => control.setAttribute("aria-pressed", control === button));
+    languageButtons.forEach(control => control.setAttribute("aria-pressed", control.dataset.language === language));
     render();
     refreshAtlas();
+  }
+
+  languageButtons.forEach(button => button.addEventListener("click", () => {
+    setLanguage(button.dataset.language);
   }));
 
-  render();
+  setLanguage("en");
   get("launch-help").hidden = true;
   get("game-console").hidden = false;
 })();
