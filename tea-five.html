@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e5">
+  <title>茶路五连｜《空位》桌游</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f1e5;
+      --panel: #fcf9f0;
+      --ink: #202e27;
+      --muted: #5f685b;
+      --line: #cccdbb;
+      --red: #c45247;
+      --green: #28624d;
+      --black: #252a28;
+      --yellow: #e8b93b;
+      --accent: #4f6d52;
+      --player: var(--red);
+      --sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 var(--sans);
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:focus-visible, summary:focus-visible {
+      outline: 2px solid #225b49;
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: default; }
+    p, h1, h2, figure { margin: 0; }
+    [hidden] { display: none !important; }
+    .sheet { max-width: 1260px; margin: 0 auto; padding: 26px 38px 22px; }
+    .masthead, .intro, .panel-head, .cup-note, .board-heading, .toolbar, .footnote {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .masthead {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--ink);
+      font-size: 12px;
+      letter-spacing: .12em;
+    }
+    .masthead strong { letter-spacing: .17em; }
+    .header-controls, .language-switch { display: flex; align-items: center; gap: 10px; }
+    .language-switch { gap: 0; }
+    .language-switch button {
+      min-height: 32px; min-width: 41px; padding: 3px 7px;
+      border: 1px solid var(--line); background: transparent; font-size: 12px;
+    }
+    .language-switch button + button { border-left: 0; }
+    .language-switch button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+    .mast-meta, .small-label, .footnote { color: var(--muted); }
+    .intro { align-items: flex-end; padding: 18px 0 21px; }
+    .intro h1 {
+      font: 800 clamp(38px, 5.3vw, 66px)/1.02 var(--serif);
+      letter-spacing: .06em;
+    }
+    .intro p { text-align: right; padding-bottom: 2px; max-width: 25rem; color: var(--ink); font-weight: 650; }
+    .play-area { display: grid; grid-template-columns: minmax(0, 1.44fr) minmax(330px, 1fr); gap: 19px; }
+    .cup-panel, .console { border: 1px solid var(--line); background: var(--panel); min-width: 0; }
+    .cup-panel {
+      display: grid; grid-template-rows: auto 1fr auto; align-self: start;
+      background: radial-gradient(ellipse at 50% 46%, #fbf9ec, #eeeee0);
+    }
+    .panel-head, .cup-note { padding: 12px 17px; font-size: 12px; }
+    .panel-head { border-bottom: 1px solid #dadbcd; }
+    .panel-head strong { letter-spacing: .1em; }
+    .panel-head span, .cup-note { color: var(--muted); }
+    .cup-view { display: grid; place-items: center; min-height: 340px; overflow: hidden; }
+    .cup-view > svg { display: block; width: min(100%, 600px); height: auto; max-height: 550px; }
+    .cup-view [data-cup-layer] { cursor: pointer; }
+    .cup-view[data-placeable] [data-cup-empty]:hover { fill: #e9cc7480; }
+    .cup-note { border-top: 1px solid #dadbcd; }
+    .cup-note .dimensions { flex-shrink: 0; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+    .console { align-self: start; }
+    .launch-help { padding: 20px; }
+    .launch-help h2 { margin: 4px 0 9px; font-size: 22px; }
+    .launch-help p + p { margin-top: 8px; }
+    .turn-rail { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+    .player {
+      display: flex; align-items: center; gap: 8px;
+      min-height: 47px; padding: 8px 13px;
+      border-bottom: 3px solid transparent;
+      color: var(--muted); font-size: 13px;
+    }
+    .player + .player { border-left: 1px solid var(--line); }
+    .player.active { background: #f0eedf; border-bottom-color: var(--team); color: var(--ink); font-weight: 700; }
+    .player small { margin-left: auto; font-size: 11px; white-space: nowrap; }
+    .player-state { padding-left: 6px; border-left: 1px solid var(--line); white-space: nowrap; font-size: 11px; }
+    .player .stock { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0; }
+    .player .stock::before { content: ""; width: 8px; height: 8px; border: 1px solid #9d721e; border-radius: 50%; background: var(--yellow); }
+    .player .stock.spent::before { background: transparent; opacity: .6; }
+    .team-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--team); border: 1px solid #202e2740; flex-shrink: 0;
+    }
+    .team-red { --team: var(--red); }
+    .team-green { --team: var(--green); }
+    .team-black { --team: var(--black); }
+    .team-yellow { --team: var(--yellow); }
+    .move { padding: 14px 17px 13px; border-bottom: 1px solid var(--line); }
+    .eyebrow { font-size: 11px; letter-spacing: .11em; color: var(--muted); }
+    .move h2 { margin: 3px 0 3px; font-size: 21px; line-height: 1.25; }
+    .move p { color: var(--muted); font-size: 13px; }
+    .move .yellow-earned { margin-top: 8px; padding: 5px 8px; border-left: 3px solid var(--yellow); background: #f7edcb; color: #634c14; }
+    .draw-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 10px; min-height: 38px; padding: 5px 13px;
+      border: 1px solid var(--ink); background: var(--ink); color: var(--panel);
+      font-size: 14px; font-weight: 700;
+    }
+    .draw-button:hover { background: #365446; }
+    .draw-button::before { content: "×"; border: 1px solid currentColor; border-radius: 50%; width: 16px; height: 16px; font: 13px/14px var(--sans); }
+    .card-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; margin-top: 10px; }
+    .card-example { grid-column: 1 / -1; font-size: 11px !important; }
+    .card-choice {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+      padding: 7px; text-align: left;
+      border: 1px solid var(--line); background: #f7f5eb;
+    }
+    .card-choice:not(:disabled):hover { background: #e6eddb; border-color: var(--accent); }
+    .card-choice:disabled { opacity: .5; }
+    .card-choice strong { display: block; font-size: 13px; }
+    .card-choice small { display: block; color: var(--muted); font-size: 11px; }
+    .link-map { --link-color: #24656b; display: block; width: 57px; flex: 0 0 57px; height: auto; }
+    .link-map.diagonal { --link-color: #925564; }
+    .link-map .map-grid { fill: #faf8ef; stroke: #d4d4c6; }
+    .link-map .map-dot { fill: #d2d1c3; }
+    .link-map .map-target { fill: var(--link-color); }
+    .link-map .map-aligned { fill: none; stroke: var(--link-color); stroke-width: 1.5; }
+    .board { padding: 12px 17px; }
+    .board-heading { margin-bottom: 9px; }
+    .board-heading h2 { font-size: 14px; letter-spacing: .07em; }
+    .board-tools { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--muted); }
+    .inspect-toggle {
+      min-height: 31px; padding: 4px 8px; white-space: nowrap;
+      border: 1px solid #75948d; background: #e8f0e9; color: #23534c; font-size: 12px;
+    }
+    .inspect-toggle:hover, .inspect-toggle[aria-pressed="true"] { background: #23534c; color: #fffdf6; }
+    .layer-tabs { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
+    .layer-tab {
+      min-width: 0; padding: 5px 1px;
+      border: 1px solid var(--line); background: transparent;
+      font-size: 12px; white-space: nowrap;
+    }
+    .layer-tab small { display: block; font: 10px/1.4 var(--sans); color: var(--muted); }
+    .layer-tab[aria-pressed="true"] { background: #e5ebdc; border-color: #6c8267; font-weight: 700; }
+    .layer-tab:disabled { color: #7b8072; background: #f2efe6; border-style: dashed; }
+    .layer-tab:not(:disabled):hover { background: #e5ebdc; }
+    .layer-info { margin: 8px 0 5px; text-align: center; min-height: 20px; font-size: 12px; color: var(--muted); }
+    .piece-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 9px; }
+    .piece-choice {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 37px; min-width: 0; padding: 3px 6px;
+      border: 1px solid var(--line); background: transparent; font-size: 13px; line-height: 1.2;
+    }
+    .piece-choice:not(:disabled):hover, .piece-choice[aria-pressed="true"] { border-color: var(--choice-border, #6c8267); background: var(--choice-bg, #e5ebdc); }
+    .piece-choice:disabled { opacity: .56; }
+    .piece-choice[data-piece="yellow"] { --choice-border: #97680d; --choice-bg: #f7edcb; }
+    .piece-choice .disc { width: 15px; height: 15px; flex: 0 0 15px; box-shadow: inset 0 0 0 1px #ffffff55; }
+    .piece-hint { grid-column: 1 / -1; color: #685112; font-size: 12px; }
+    .board-surfaces[data-inspect] { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+    .link-inspector { padding: 9px 6px; text-align: center; border: 1px solid var(--line); background: #f5f6eb; }
+    .link-inspector strong { display: block; font-size: 12px; }
+    .link-inspector .link-map { width: min(100%, 105px); margin: 5px auto; }
+    .link-inspector p { color: var(--muted); font-size: 11px; }
+    .grid-wrap { position: relative; width: min(100%, 262px); margin: 0 auto; padding: 16px 0 0 16px; }
+    .columns, .rows {
+      position: absolute; display: grid; place-items: center;
+      color: var(--muted); font: 10px/1 var(--sans);
+    }
+    .columns { top: 0; left: 16px; right: 0; grid-template-columns: repeat(3,1fr); height: 15px; }
+    .rows { top: 16px; bottom: 0; left: 0; grid-template-rows: repeat(3,1fr); width: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
+    .cell {
+      display: grid; place-items: center; position: relative; aspect-ratio: 1.18;
+      border: 1px solid #d1d4c6; background: #f3f4eb; padding: 0;
+    }
+    .cell::before {
+      content: ""; position: absolute; width: 52%; aspect-ratio: 1; border-radius: 50%;
+      border: 1px solid #c9cdbd; background: #fbfaf1;
+    }
+    .cell:not([aria-disabled="true"]):hover { background: #e8eedf; border-color: var(--accent); }
+    .cell:not([aria-disabled="true"]):hover::after {
+      content: ""; position: absolute; width: 45%; aspect-ratio: 1; border-radius: 50%;
+      background: var(--player); opacity: .37;
+    }
+    .cell:has(.disc):hover::after { display: none; }
+    .cell[aria-disabled="true"] { cursor: default; }
+    .disc {
+      display: grid; place-items: center; position: relative; width: 52%; aspect-ratio: 1; border-radius: 50%;
+      background: var(--team); border: 1px solid #202e275c;
+      box-shadow: 0 2px 0 #202e273f, inset 0 0 0 3px #ffffff43;
+    }
+    .disc.team-black::after { content: "×"; color: #f8f6e9; font-size: 17px; line-height: 1; }
+    .disc.team-yellow::after { content: ""; width: 42%; height: 42%; border: 1.5px solid var(--red); border-right-color: var(--green); border-bottom-color: var(--green); border-radius: 50%; transform: rotate(45deg); }
+    .cell.route { border-color: var(--route-color, #8f6c21); background: #f6edce; }
+    .cell.route .disc { outline: 2px solid var(--route-color, #8f6c21); outline-offset: 2px; }
+    .cell.route-red { --route-color: #ab4139; }
+    .cell.route-green { --route-color: #28624d; }
+    .cell.route-red.route-green { --route-color: #8f6c21; }
+    .board-surfaces[data-inspect] .cell:hover::after { display: none; }
+    .board-surfaces .cell.link-origin { border-color: #24656b; background: #dfeee7; box-shadow: inset 0 0 0 1px #24656b; }
+    .toolbar { border-top: 1px solid var(--line); padding: 8px 17px; justify-content: flex-start; }
+    .toolbar button {
+      min-height: 33px; border: 1px solid var(--line); background: transparent;
+      padding: 4px 10px; font-size: 12px;
+    }
+    .toolbar button:last-child { margin-left: auto; }
+    .toolbar button:not(:disabled):hover { border-color: var(--accent); background: #e9eddf; }
+    .toolbar button:disabled { opacity: .48; }
+    details { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; padding: 9px 17px; font-size: 12px; }
+    .rules { padding: 0 17px 13px; color: var(--muted); font-size: 12px; }
+    .rules ol { margin: 1px 0 0; padding-left: 20px; }
+    .rules li + li { margin-top: 5px; }
+    .rules p { margin-top: 8px; }
+    .atlas {
+      color: var(--ink); width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px);
+      padding: 0; border: 1px solid #839181; background: var(--panel);
+    }
+    .atlas::backdrop { background: #1d2c25a6; }
+    .atlas-head, .atlas-controls, .atlas-pager { display: flex; align-items: center; gap: 9px; }
+    .atlas-head, .atlas-pager { justify-content: space-between; }
+    .atlas-head { padding: 14px 17px; border-bottom: 1px solid var(--line); }
+    .atlas-head h2 { font: 700 28px/1.15 var(--serif); }
+    .atlas-head p, .atlas-info, .atlas-pager { color: var(--muted); font-size: 12px; }
+    .atlas-body { padding: 12px 17px 15px; }
+    .atlas-controls { flex-wrap: wrap; align-items: end; }
+    .atlas-controls label { display: grid; gap: 2px; min-width: 0; font-size: 11px; color: var(--muted); }
+    .atlas select, .atlas button, .atlas input {
+      min-height: 31px; border: 1px solid var(--line); background: #faf8ef;
+      padding: 4px 7px; color: var(--ink); font: 12px/1.3 var(--sans);
+    }
+    .atlas button:not(:disabled):hover { background: #e8eddf; border-color: var(--accent); }
+    .atlas button:disabled { opacity: .48; }
+    .atlas-info { margin: 9px 0 6px; }
+    .atlas-info strong { color: var(--ink); }
+    .atlas-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .atlas-table th, .atlas-table td { padding: 5px 4px; text-align: center; border-bottom: 1px solid #deded0; }
+    .atlas-table th { background: #eeeee1; font-weight: 700; }
+    .atlas-table tbody tr:nth-child(even) { background: #f4f3e9; }
+    .atlas-table .route-order { white-space: nowrap; letter-spacing: .09em; color: #365e59; }
+    .atlas-table .top-coordinate { color: #365e59; font-weight: 700; }
+    .atlas-pager { margin-top: 9px; flex-wrap: wrap; }
+    .atlas-pager label { display: flex; align-items: center; gap: 4px; }
+    .atlas-pager input { width: 58px; }
+    .atlas-summary { margin: 10px 0 0; }
+    .atlas-summary summary { padding: 8px 0 3px; }
+    .footnote { font-size: 11px; padding-top: 11px; }
+    @media (max-width: 850px) {
+      .sheet { padding: 18px 19px; }
+      .play-area { grid-template-columns: minmax(0,1fr) minmax(310px,1fr); gap: 11px; }
+    }
+    @media (max-width: 670px) {
+      .sheet { max-width: 460px; padding: 12px 12px 15px; }
+      .masthead { padding-bottom: 7px; font-size: 10px; }
+      .intro { padding: 11px 0; }
+      .intro h1 { font-size: 37px; }
+      .intro p { font-size: 12px; max-width: 46%; }
+      .play-area { grid-template-columns: 1fr; gap: 10px; }
+      .panel-head, .cup-note { padding: 5px 10px; font-size: 10px; }
+      .cup-view { min-height: 0; }
+      .cup-view > svg { height: min(57vw, 268px); width: 100%; }
+      .board { padding-top: 9px; }
+      .board-tools { gap: 5px; }
+      .board-surfaces[data-inspect] { gap: 8px; }
+      .link-map { width: 49px; flex-basis: 49px; }
+      .grid-wrap { width: min(100%, 224px); }
+      .move { padding-top: 9px; padding-bottom: 9px; }
+      .atlas-head, .atlas-body { padding-left: 10px; padding-right: 10px; }
+      .atlas-table { font-size: 11px; }
+      .atlas-table th, .atlas-table td { padding-left: 2px; padding-right: 2px; }
+      .player { min-height: 37px; padding-inline: 7px; gap: 5px; }
+      .player small { font-size: 10px; }
+      .header-controls { gap: 6px; }
+      .language-switch button { min-width: 35px; min-height: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="masthead">
+      <strong data-en="EMPTY SPACE / TABLETOP">空位 / 桌面游戏</strong>
+      <div class="header-controls">
+        <span class="mast-meta" data-en="Local two-player">双人同屏</span>
+        <div class="language-switch" role="group" aria-label="语言" data-en-label="Language">
+          <button type="button" lang="zh-CN" data-language="zh" aria-pressed="true">中文</button>
+          <button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </header>
+    <div class="intro">
+      <h1 data-en="Tea Five">茶路五连</h1>
+      <p data-en="Find a way to make your opponent win.">想办法让对手「赢」。对手先接通茶路，你就赢了。</p>
+    </div>
+    <main class="play-area">
+      <section class="cup-panel" aria-labelledby="cup-title">
+        <div class="panel-head">
+          <strong id="cup-title" data-en="Cup section">杯身剖面</strong>
+          <span id="layer-count" data-en="Board preview">棋盘预览</span>
+        </div>
+        <figure id="cup" class="cup-view"><svg class="tea-cup-svg" viewBox="55 23 455 475" width="455" height="475" role="img" aria-label="柠檬茶杯立体棋盘，五层透明卡槽">
+      <defs>
+        <linearGradient id="tea-glass" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
+          <stop stop-color="#84b5a6" stop-opacity=".20"/><stop offset=".17" stop-color="#eff6e9" stop-opacity=".29"/>
+          <stop offset=".53" stop-color="#f8fbf4" stop-opacity=".10"/><stop offset=".9" stop-color="#8eb8ac" stop-opacity=".17"/>
+          <stop offset="1" stop-color="#659484" stop-opacity=".24"/>
+        </linearGradient>
+        <linearGradient id="tea-card-open" x2="0" y2="1"><stop stop-color="#f4f9ed" stop-opacity=".57"/><stop offset="1" stop-color="#9bcdb8" stop-opacity=".35"/></linearGradient>
+        <linearGradient id="tea-card-active" x2="0" y2="1"><stop stop-color="#fff9dc" stop-opacity=".9"/><stop offset="1" stop-color="#f0d67f" stop-opacity=".59"/></linearGradient>
+        <radialGradient id="tea-disc-red" cx=".37" cy=".23" r=".82"><stop stop-color="#ef9180"/><stop offset="1" stop-color="#c45247"/></radialGradient>
+        <radialGradient id="tea-disc-green" cx=".37" cy=".23" r=".82"><stop stop-color="#669f84"/><stop offset="1" stop-color="#28624d"/></radialGradient>
+        <radialGradient id="tea-disc-black" cx=".37" cy=".23" r=".82"><stop stop-color="#545a54"/><stop offset="1" stop-color="#252a28"/></radialGradient>
+        <radialGradient id="tea-disc-yellow" cx=".37" cy=".23" r=".82"><stop stop-color="#ffe481"/><stop offset="1" stop-color="#e8b93b"/></radialGradient>
+        <radialGradient id="tea-shadow"><stop stop-color="#354d3e" stop-opacity=".21"/><stop offset="1" stop-color="#354d3e" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g pointer-events="none">
+        <ellipse cx="267" cy="469" rx="180" ry="23" fill="url(#tea-shadow)"/>
+        <path d="M101 69C101 49 173 33 264 33s163 16 163 36L388 441c-2 17-58 30-124 30s-122-13-124-30Z" fill="url(#tea-glass)"/>
+        <path d="M101 69L140 441c2 17 58 30 124 30s122-13 124-30l39-372" fill="none" stroke="#58887a" stroke-opacity=".62" stroke-width="1.8"/>
+        <path d="M140 441c1-13 56-26 124-26s123 13 124 26" fill="none" stroke="#629483" stroke-opacity=".29" stroke-dasharray="3 4"/>
+        <ellipse cx="264" cy="69" rx="163" ry="36" fill="#f0f7ec" fill-opacity=".22" stroke="#658e80" stroke-opacity=".48" stroke-width="1.1"/>
+      </g>
+      <g pointer-events="none">
+      
+      <polygon points="264.0,383.0 380.2,412.0 264.0,441.0 147.8,412.0" fill="#edf5ef" fill-opacity=".23" stroke="#7a9e93" stroke-opacity=".50" stroke-width="1.15" stroke-dasharray="5 5"/>
+      <g fill="none" stroke="#7a9e93" stroke-opacity=".19" stroke-width=".82"><polyline points="225.3,392.6 341.4,421.7"/><polyline points="302.7,392.6 186.6,421.7"/><polyline points="186.6,402.3 302.7,431.4"/><polyline points="341.4,402.3 225.3,431.4"/></g>
+      <ellipse  cx="264" cy="392.64" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="302.72" cy="402.32" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="341.44" cy="412" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="225.28" cy="402.32" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="412" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="302.72" cy="421.68" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="186.56" cy="412" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="225.28" cy="421.68" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="431.36" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/>
+    </g><g pointer-events="none">
+      
+      <polygon points="264.0,307.3 386.8,338.0 264.0,368.7 141.2,338.0" fill="#edf5ef" fill-opacity=".23" stroke="#7a9e93" stroke-opacity=".50" stroke-width="1.15" stroke-dasharray="5 5"/>
+      <g fill="none" stroke="#7a9e93" stroke-opacity=".19" stroke-width=".82"><polyline points="223.1,317.5 345.8,348.2"/><polyline points="304.9,317.5 182.2,348.2"/><polyline points="182.2,327.8 304.9,358.5"/><polyline points="345.8,327.8 223.1,358.5"/></g>
+      <ellipse  cx="264" cy="317.54" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="304.92" cy="327.77" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="345.84000000000003" cy="338" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="223.07999999999998" cy="327.77" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="338" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="304.92" cy="348.23" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="182.16" cy="338" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="223.07999999999998" cy="348.23" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="358.46" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/>
+    </g><g pointer-events="none">
+      
+      <polygon points="264.0,231.7 393.4,264.0 264.0,296.3 134.6,264.0" fill="#edf5ef" fill-opacity=".23" stroke="#7a9e93" stroke-opacity=".50" stroke-width="1.15" stroke-dasharray="5 5"/>
+      <g fill="none" stroke="#7a9e93" stroke-opacity=".19" stroke-width=".82"><polyline points="220.9,242.4 350.2,274.8"/><polyline points="307.1,242.4 177.8,274.8"/><polyline points="177.8,253.2 307.1,285.6"/><polyline points="350.2,253.2 220.9,285.6"/></g>
+      <ellipse  cx="264" cy="242.44" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="307.12" cy="253.22" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="350.24" cy="264" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="220.88" cy="253.22" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="264" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="307.12" cy="274.78" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="177.76" cy="264" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="220.88" cy="274.78" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="285.56" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/>
+    </g><g pointer-events="none">
+      
+      <polygon points="264.0,156.0 400.0,190.0 264.0,224.0 128.0,190.0" fill="#edf5ef" fill-opacity=".23" stroke="#7a9e93" stroke-opacity=".50" stroke-width="1.15" stroke-dasharray="5 5"/>
+      <g fill="none" stroke="#7a9e93" stroke-opacity=".19" stroke-width=".82"><polyline points="218.7,167.3 354.6,201.3"/><polyline points="309.3,167.3 173.4,201.3"/><polyline points="173.4,178.7 309.3,212.7"/><polyline points="354.6,178.7 218.7,212.7"/></g>
+      <ellipse  cx="264" cy="167.34" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="309.32" cy="178.67" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="354.64" cy="190" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="218.68" cy="178.67" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="190" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="309.32" cy="201.33" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="173.36" cy="190" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="218.68" cy="201.33" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="212.66" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/>
+    </g><g pointer-events="none">
+      
+      <polygon points="264.0,80.4 406.6,116.0 264.0,151.6 121.4,116.0" fill="#edf5ef" fill-opacity=".23" stroke="#7a9e93" stroke-opacity=".50" stroke-width="1.15" stroke-dasharray="5 5"/>
+      <g fill="none" stroke="#7a9e93" stroke-opacity=".19" stroke-width=".82"><polyline points="216.5,92.2 359.0,127.9"/><polyline points="311.5,92.2 169.0,127.9"/><polyline points="169.0,104.1 311.5,139.8"/><polyline points="359.0,104.1 216.5,139.8"/></g>
+      <ellipse  cx="264" cy="92.24" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="311.52" cy="104.12" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="359.04" cy="116" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="216.48" cy="104.12" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="116" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="311.52" cy="127.88" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="168.95999999999998" cy="116" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="216.48" cy="127.88" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/><ellipse  cx="264" cy="139.76" rx="12.9" ry="5.8" fill="none" stroke="#7a9e93" stroke-opacity=".16" stroke-width=".85"/>
+    </g>
+      
+      
+      <g pointer-events="none" fill="none">
+        <path d="M101 69c0 20 72 36 163 36s163-16 163-36M140 442c6 16 60 27 124 27s118-11 124-27" stroke="#659184" stroke-opacity=".69" stroke-width="1.45"/>
+        <path d="M115 89l33 305M125 109l19 180M411 107l-16 164M160 451c22 9 61 14 99 14" stroke="#fff" stroke-opacity=".69" stroke-linecap="round" stroke-width="2.2"/>
+      </g>
+      <g pointer-events="none">
+        <path d="M386.15999999999997 412 h48.84000000000003" stroke="#6a837b" stroke-opacity=".28" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="412" r="2" fill="#6a837b" opacity=".34"/>
+        <text x="449" y="416" fill="#6a837b" font-size="13" font-weight="500">茶底</text>
+        <text x="495" y="416" fill="#6a837b" font-size="12" font-weight="700"></text>
+      </g><g pointer-events="none">
+        <path d="M392.76 338 h42.24000000000001" stroke="#6a837b" stroke-opacity=".28" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="338" r="2" fill="#6a837b" opacity=".34"/>
+        <text x="449" y="342" fill="#6a837b" font-size="13" font-weight="500">柠檬</text>
+        <text x="495" y="342" fill="#6a837b" font-size="12" font-weight="700"></text>
+      </g><g pointer-events="none">
+        <path d="M399.36 264 h35.639999999999986" stroke="#6a837b" stroke-opacity=".28" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="264" r="2" fill="#6a837b" opacity=".34"/>
+        <text x="449" y="268" fill="#6a837b" font-size="13" font-weight="500">薄荷</text>
+        <text x="495" y="268" fill="#6a837b" font-size="12" font-weight="700"></text>
+      </g><g pointer-events="none">
+        <path d="M405.96000000000004 190 h29.039999999999964" stroke="#6a837b" stroke-opacity=".28" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="190" r="2" fill="#6a837b" opacity=".34"/>
+        <text x="449" y="194" fill="#6a837b" font-size="13" font-weight="500">冰</text>
+        <text x="495" y="194" fill="#6a837b" font-size="12" font-weight="700"></text>
+      </g><g pointer-events="none">
+        <path d="M412.56 116 h22.439999999999998" stroke="#6a837b" stroke-opacity=".28" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="116" r="2" fill="#6a837b" opacity=".34"/>
+        <text x="449" y="120" fill="#6a837b" font-size="13" font-weight="500">顶层</text>
+        <text x="495" y="120" fill="#6a837b" font-size="12" font-weight="700"></text>
+      </g>
+    </svg></figure>
+        <div class="cup-note">
+          <span id="cup-hint" data-en="Open this file in a browser to play.">在浏览器中打开即可操作杯中棋盘。</span>
+          <span class="dimensions">3 × 3 × 5</span>
+        </div>
+      </section>
+      <section id="launch-help" class="console launch-help" aria-label="打开方式 / How to open">
+        <h2>请在 Chrome 或 Edge 中打开</h2>
+        <p>如果一直显示这段提示，请用浏览器打开此 HTML，或双击试玩文件夹里的「开始试玩.cmd」。</p>
+        <p lang="en">If this message stays visible, open the HTML file in Chrome or Edge, or use the Windows launcher included in the ZIP.</p>
+      </section>
+      <section id="game-console" class="console" aria-label="对局操作" data-en-label="Game controls" hidden>
+        <div id="players" class="turn-rail"></div>
+        <div class="move">
+          <div id="move-status" role="status" aria-live="polite" aria-atomic="true"></div>
+          <p id="yellow-earned" class="yellow-earned" role="status" hidden></p>
+          <div id="cards" class="card-choices" hidden></div>
+          <button id="draw-black" class="draw-button" type="button" data-en="Draw for the black disc" hidden>抽签放黑子</button>
+        </div>
+        <section class="board" aria-labelledby="board-title">
+          <div class="board-heading">
+            <h2 id="board-title" data-en="Placement grid">落子平面</h2>
+            <div class="board-tools">
+              <span id="selected-caption"></span>
+              <button id="inspect-toggle" class="inspect-toggle" type="button" aria-pressed="false" hidden>查看连线</button>
+            </div>
+          </div>
+          <div id="layers" class="layer-tabs" role="group" aria-label="选择杯层" data-en-label="Choose a layer"></div>
+          <p id="layer-info" class="layer-info"></p>
+          <div id="piece-picker" class="piece-picker" role="group" aria-label="选择落哪种棋子" data-en-label="Choose a disc">
+            <button id="own-disc" class="piece-choice" type="button" data-piece="own" aria-pressed="true"><span class="disc" aria-hidden="true"></span><span></span></button>
+            <button id="yellow-disc" class="piece-choice" type="button" data-piece="yellow" aria-pressed="false"><span class="disc team-yellow" aria-hidden="true"></span><span></span></button>
+            <p id="piece-hint" class="piece-hint" hidden></p>
+          </div>
+          <div id="board-surfaces" class="board-surfaces">
+            <div class="grid-wrap">
+              <div class="columns" aria-hidden="true"><span>A</span><span>B</span><span>C</span></div>
+              <div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div>
+              <div id="grid" class="grid" role="group" aria-label="九个落子位置"></div>
+            </div>
+            <aside id="link-inspector" class="link-inspector" aria-label="相邻层的可接位置" data-en-label="Links to the adjacent layer" hidden></aside>
+          </div>
+        </section>
+        <div class="toolbar">
+          <button type="button" data-action="undo">撤销</button>
+          <button id="open-atlas" type="button" data-en="Route atlas">路线图谱</button>
+          <button type="button" data-action="reset">重开</button>
+        </div>
+        <details>
+          <summary data-en="How to play">玩法与连线规则</summary>
+          <div class="rules">
+            <ol>
+              <li data-en="Take turns placing one disc in any empty square on any open layer.">双方轮流落一枚棋。所有已开放层的空格都能落子。</li>
+              <li data-en="On turns 3, 6, 9 and 12, the active player inserts a card and draws a square for one black disc on that new layer before placing their own disc. Black discs are permanent obstacles and cannot connect to any path.">第 3、6、9、12 手，轮到谁，谁就先插卡，再抽签给新层放一枚黑子，最后落自己的棋。黑子只占位，两方都不能用来连线。</li>
+              <li data-en="The upper card defines links to the layer below. Both cards link directly above or below. + also links the four orthogonal neighbors, and × links the four diagonal neighbors.">上层卡决定怎么接下层。两种卡都能接正对格。「＋」还接上下左右，「×」还接四个斜角。</li>
+              <li data-en="Both players start with zero yellow discs. Earn one for each new row, column or diagonal of three of your regular discs on the same layer. You can save them for later.">双方开局都没有黄子。用 3 枚己方普通棋在同一层连成横线、竖线或斜线，每新成一条线就获得 1 枚黄子。黄子可以攒着以后用。</li>
+              <li data-en="You can place an earned yellow disc instead of a regular disc. It counts for both red and green paths between layers. Undo restores discs earned or spent, while revealed black squares keep their draws.">落子时可以用获得的黄子代替普通棋。跨层连线时，黄子同时算红子和绿子。撤销会还原黄子库存，已揭晓的黑子签位仍然固定。</li>
+              <li data-en="If your path connects all five layers from the base to any square on the top layer, your opponent wins. If both paths complete at once, or the board fills with neither path complete, the game is drawn.">茶路从茶底逐层连到顶层任意一格，即为接通。谁接通自己的茶路，谁就输。双方同时接通，或满盘仍无人接通，均为和棋。</li>
+            </ol>
+            <p data-en="Black discs stand for lasting changes in the world that neither player controls.">黑子代表那些个人无法左右，却会持续影响自身发展的外部变化。</p>
+          </div>
+        </details>
+      </section>
+    </main>
+    <footer class="footnote"><span data-en="Based on the lemon tea cup design in Empty Space">基于《空位》的柠檬茶杯设计</span></footer>
+  </div>
+  <dialog id="route-atlas" class="atlas" aria-labelledby="atlas-title">
+    <header class="atlas-head">
+      <div><h2 id="atlas-title" data-en="Route atlas">路线图谱</h2><p data-en="Five connected squares from the base to the top layer">从茶底到顶层的五个相连位置</p></div>
+      <form method="dialog"><button type="submit" data-en="Close">关闭</button></form>
+    </header>
+    <div class="atlas-body">
+      <div class="atlas-controls">
+        <label><span data-en="Card order (bottom to top)">插卡顺序（从下往上）</span><select id="atlas-order"><option value="all" data-en="All six orders">全部六种</option></select></label>
+        <label><span data-en="Show routes">查看范围</span><select id="atlas-scope">
+          <option value="all" data-en="All geometric routes">所有路线</option><option value="0" data-en="Open to Red">红方 · 未被封堵</option><option value="1" data-en="Open to Green">绿方 · 未被封堵</option>
+        </select></label>
+      </div>
+      <p class="atlas-info" id="atlas-info" role="status" aria-live="polite"></p>
+      <table class="atlas-table" aria-label="五连路线列表" data-en-label="List of five-layer routes">
+        <thead><tr><th scope="col" data-en="Order">卡序</th><th scope="col" data-en="Base">茶底</th><th scope="col" data-en="Lemon">柠檬</th><th scope="col" data-en="Mint">薄荷</th><th scope="col" data-en="Ice">冰</th><th scope="col" data-en="Top">顶层</th><th id="atlas-missing" scope="col" data-en="Empty cells" hidden>空格数</th></tr></thead>
+        <tbody id="atlas-rows"></tbody>
+      </table>
+      <form id="atlas-pager" class="atlas-pager">
+        <button id="atlas-prev" type="button" data-en="Previous">上一页</button>
+        <label><span data-en="Page">第</span> <input id="atlas-page" type="number" min="1" value="1" aria-label="页码" data-en-label="Page number"> <span data-en="/">页 / 共</span> <span id="atlas-pages"></span></label>
+        <button id="atlas-next" type="button" data-en="Next">下一页</button>
+      </form>
+      <details class="atlas-summary">
+        <summary data-en="Totals for the six card orders">六种插卡顺序的总计</summary>
+        <table class="atlas-table" aria-label="不同卡序与顶层终点列的路线数量" data-en-label="Route counts by card order and top-layer column">
+          <thead><tr><th scope="col" data-en="Order">卡序</th><th scope="col" data-en="A">A 列</th><th scope="col" data-en="B">B 列</th><th scope="col" data-en="C">C 列</th><th scope="col" data-en="Total">合计</th></tr></thead>
+          <tbody id="atlas-summary-rows"></tbody>
+        </table>
+      </details>
+    </div>
+  </dialog>
+  <script>
+const TeaGame = (() => {
+    const gridSize = 3;
+    const layerSize = gridSize * gridSize;
+    const layerCount = 5;
+    const cardTurns = [3, 6, 9, 12];
+    const black = 2;
+    const yellow = 3;
+    const rewardLines = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+
+    function newLayer(type) {
+        return {type, cells: Array(layerSize).fill(null)};
+    }
+
+    function newGame(first = 0) {
+        first = first === 1 ? 1 : 0;
+        return {
+            first,
+            player: first,
+            turn: 1,
+            layers: [newLayer('base')],
+            cards: {cross: 2, diagonal: 2},
+            yellow: [0, 0],
+            blackDraws: [],
+            lastDraw: null,
+            result: null,
+            lastMove: null,
+            history: [],
+            pending: null
+        };
+    }
+
+    function snapshot(state) {
+        return {
+            player: state.player,
+            turn: state.turn,
+            layers: state.layers.map(({type, cells}) => ({type, cells: cells.slice()})),
+            cards: {...state.cards},
+            yellow: state.yellow.slice(),
+            lastDraw: state.lastDraw,
+            result: state.result,
+            lastMove: state.lastMove
+        };
+    }
+
+    function needsCard(state) {
+        return state.result === null && state.pending === null && cardTurns.includes(state.turn);
+    }
+
+    function insertCard(state, type) {
+        if ((type !== 'cross' && type !== 'diagonal') || !needsCard(state) || state.cards[type] === 0) {
+            return false;
+        }
+        state.pending = snapshot(state);
+        state.cards[type]--;
+        state.layers.push(newLayer(type));
+        return true;
+    }
+
+    function needsDraw(state) {
+        return state.pending !== null && !state.layers.at(-1).cells.includes(black);
+    }
+
+    function drawBlack(state, random = Math.random) {
+        if (!needsDraw(state)) return null;
+        const layer = state.layers.length - 1;
+        // Undo may rewind a turn, but its publicly drawn square cannot be rerolled.
+        const index = state.blackDraws[layer] ?? Math.floor(random() * layerSize);
+        if (!isIndex(index, layerSize)) return null;
+        state.blackDraws[layer] = index;
+        state.layers[layer].cells[index] = black;
+        state.lastDraw = {layer, index, player: state.player};
+        return index;
+    }
+
+    function links(type, fromRow, fromCol, toRow, toCol) {
+        const rowDistance = Math.abs(toRow - fromRow);
+        const colDistance = Math.abs(toCol - fromCol);
+        if (rowDistance === 0 && colDistance === 0) return true;
+        if (type === 'cross') return rowDistance + colDistance === 1;
+        if (type === 'diagonal') return rowDistance === 1 && colDistance === 1;
+        return false;
+    }
+
+    function coordinate(layer, index) {
+        return [layer, Math.floor(index / gridSize), index % gridSize];
+    }
+
+    function findRoute(layers, player) {
+        if (layers.length !== layerCount || (player !== 0 && player !== 1)) return null;
+        const matches = cell => cell === player || cell === yellow;
+
+        let paths = layers[0].cells.flatMap((cell, index) =>
+            matches(cell) ? [[coordinate(0, index)]] : []
+        );
+        for (let layer = 1; layer < layerCount && paths.length > 0; layer++) {
+            const {type, cells} = layers[layer];
+            paths = cells.flatMap((cell, index) => {
+                if (!matches(cell)) return [];
+                const point = coordinate(layer, index);
+                const [, row, col] = point;
+                const previousPath = paths.find(path => {
+                    const [, fromRow, fromCol] = path[path.length - 1];
+                    return links(type, fromRow, fromCol, row, col);
+                });
+                return previousPath ? [[...previousPath, point]] : [];
+            });
+        }
+        return paths[0] ?? null;
+    }
+
+    function isIndex(value, length) {
+        return Number.isInteger(value) && value >= 0 && value < length;
+    }
+
+    function resolveRoutes(state) {
+        const redPath = findRoute(state.layers, 0);
+        const greenPath = findRoute(state.layers, 1);
+        if (redPath && greenPath) {
+            state.result = {winner: null, path: [], paths: [redPath, greenPath], reason: 'placement-tie'};
+        } else if (redPath || greenPath) {
+            const routeOwner = redPath ? 0 : 1;
+            state.result = {winner: 1 - routeOwner, routeOwner, path: redPath || greenPath, reason: 'placement'};
+        }
+        return state.result !== null;
+    }
+
+    function countNewLines(cells, index, player) {
+        return rewardLines.filter(line => line.includes(index) && line.every(square => cells[square] === player)).length;
+    }
+
+    function place(state, layer, row, col, useYellow = false) {
+        const player = state.player;
+        if (state.result || needsCard(state) || needsDraw(state) || !isIndex(layer, state.layers.length)
+            || !isIndex(row, gridSize) || !isIndex(col, gridSize) || (useYellow && !state.yellow[player])) {
+            return false;
+        }
+        const cells = state.layers[layer].cells;
+        const index = row * gridSize + col;
+        if (cells[index] !== null) return false;
+
+        state.history.push(state.pending || snapshot(state));
+        state.pending = null;
+        const piece = useYellow ? yellow : player;
+        cells[index] = piece;
+        const earnedYellow = useYellow ? 0 : countNewLines(cells, index, player);
+        if (useYellow) state.yellow[player]--;
+        state.yellow[player] += earnedYellow;
+        state.lastMove = {player, piece, turn: state.turn, layer, row, col, earnedYellow};
+        state.turn++;
+
+        if (resolveRoutes(state)) return true;
+        if (state.layers.length === layerCount && state.layers.every(
+            ({cells: layerCells}) => layerCells.every(cell => cell !== null)
+        )) {
+            state.result = {winner: null, path: [], reason: 'full'};
+        } else {
+            state.player = 1 - player;
+        }
+        return true;
+    }
+
+    function canUndo(state) {
+        return state.pending !== null || state.history.length > 0;
+    }
+
+    function undo(state) {
+        const previous = state.pending || state.history.pop();
+        if (!previous) return false;
+        Object.assign(state, previous);
+        state.pending = null;
+        return true;
+    }
+
+    return {
+        black, yellow, newGame, needsCard, insertCard, needsDraw, drawBlack, place, canUndo, undo, links, findRoute
+    };
+})();
+
+
+const TeaRoutes = (() => {
+  const gridSize = 3;
+  const cellCount = gridSize * gridSize;
+  const cardCount = 4;
+  const orders = [];
+  for (let first = 0; first < cardCount - 1; first++) {
+    for (let second = first + 1; second < cardCount; second++) {
+      const order = Array(cardCount).fill("diagonal");
+      order[first] = order[second] = "cross";
+      orders.push(order);
+    }
+  }
+
+  const cells = Array.from({length: cellCount}, (_, i) => [Math.floor(i / gridSize), i % gridSize]);
+  const orderKey = order => order.join("-");
+  const orderKeys = new Set(orders.map(orderKey));
+  const cache = new Map();
+
+  function getRoutes(order) {
+    const key = orderKey(order);
+    if (!orderKeys.has(key)) return [];
+    if (cache.has(key)) return cache.get(key);
+
+    let paths = cells.map(([row, col]) => [[0, row, col]]);
+    order.forEach((type, index) => {
+      const layer = index + 1;
+      paths = paths.flatMap(path => {
+        const [, previousRow, previousCol] = path[layer - 1];
+        return cells.filter(([row, col]) => TeaGame.links(type, previousRow, previousCol, row, col))
+          .map(([row, col]) => [...path, [layer, row, col]]);
+      });
+    });
+
+    const routes = paths.map(path => ({path}));
+    cache.set(key, routes);
+    return routes;
+  }
+
+  function counts(order) {
+    const totals = Array(gridSize).fill(0);
+    for (const cardOrder of order ? [order] : orders) {
+      for (const {path} of getRoutes(cardOrder)) {
+        const [, , topColumn] = path[cardCount];
+        totals[topColumn]++;
+      }
+    }
+    return totals;
+  }
+
+  function matchesPrefix(order, layers) {
+    return layers.slice(1).every((layer, index) => layer.type === order[index]);
+  }
+
+  function missing(route, layers, player) {
+    let empty = 0;
+    for (const [layer, row, col] of route.path) {
+      const owner = layers[layer]?.cells[row * gridSize + col];
+      if (owner === null || owner === undefined) empty++;
+      else if (owner !== player && owner !== TeaGame.yellow) return null;
+    }
+    return empty;
+  }
+
+  return {orders, orderKey, getRoutes, counts, matchesPrefix, missing};
+})();
+
+
+const TeaCup = (() => {
+  const labelsByLanguage = {
+    zh: {
+      layers: ['茶底', '柠檬', '薄荷', '冰', '顶层'],
+      board: '柠檬茶杯立体棋盘，五层透明卡槽'
+    },
+    en: {
+      layers: ['Base', 'Lemon', 'Mint', 'Ice', 'Top'],
+      board: 'Lemon tea cup board with five transparent card slots'
+    }
+  };
+  const pieces = [
+    { face: 'red', side: '#793229', edge: '#9c3e36' },
+    { face: 'green', side: '#163e33', edge: '#1b5543' },
+    { face: 'black', side: '#171b1a', edge: '#222624' },
+    { face: 'yellow', side: '#a27519', edge: '#b78b23' }
+  ];
+  const ink = '#28624d';
+  const layerCenter = layer => 412 - layer * 74;
+
+  function project(layer, row, col) {
+    const scale = .88 + layer * .05;
+    return [264 + (col - row) * 44 * scale, layerCenter(layer) + (row + col - 3) * 11 * scale];
+  }
+
+  function points(list) {
+    return list.map(point => point.map(value => value.toFixed(1)).join(',')).join(' ');
+  }
+
+  function disc(x, y, index, piece) {
+    const { face, side, edge } = pieces[piece];
+    let marker = '';
+    if (face === 'black') {
+      marker = '<path d="M-3.8 -2.1 L3.8 2.1 M3.8 -2.1 L-3.8 2.1" fill="none" stroke="#eeeadd" stroke-width="1.4" stroke-linecap="round"/>';
+    }
+    if (face === 'yellow') {
+      marker = '<circle cx="-3.1" r="2.6" fill="none" stroke="#9c3e36" stroke-width="1.4"/><circle cx="3.1" r="2.6" fill="none" stroke="#28624d" stroke-width="1.4"/>';
+    }
+    return `<g data-cup-cell="${index}" data-cup-piece="${piece}" transform="translate(${x} ${y - 1.2})">
+      <ellipse cy="3.2" rx="16" ry="7.6" fill="${side}"/>
+      <ellipse rx="16" ry="7.6" fill="url(#tea-disc-${face})" stroke="${edge}" stroke-width="1"/>
+      <ellipse rx="11.1" ry="5.1" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width=".75"/>
+      ${marker}
+    </g>`;
+  }
+
+  function card(layer, model, selected) {
+    const corners = [[0, 0], [0, 3], [3, 3], [3, 0]].map(([row, col]) => project(layer, row, col));
+    const outline = points(corners);
+    const [, right, front, left] = corners;
+    const available = Boolean(model);
+    const border = selected ? '#b58b25' : available ? '#568777' : '#7a9e93';
+    const lines = [];
+    const sockets = [];
+
+    for (let line = 1; line < 3; line++) {
+      lines.push(`<polyline points="${points([project(layer, line, 0), project(layer, line, 3)])}"/>`);
+      lines.push(`<polyline points="${points([project(layer, 0, line), project(layer, 3, line)])}"/>`);
+    }
+
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const [x, y] = project(layer, row + .5, col + .5);
+        const index = row * 3 + col;
+        const piece = model?.cells[index];
+        if (pieces[piece]) {
+          sockets.push(disc(x, y, index, piece));
+        } else {
+          const target = available ? `data-cup-cell="${index}" data-cup-empty pointer-events="all"` : '';
+          sockets.push(`<ellipse ${target} cx="${x}" cy="${y}" rx="12.9" ry="5.8" fill="none" stroke="${border}" stroke-opacity="${available ? '.45' : '.16'}" stroke-width=".85"/>`);
+        }
+      }
+    }
+
+    return `<g ${available ? `data-cup-layer="${layer}" style="cursor:pointer"` : 'pointer-events="none"'}>
+      ${available ? `<polygon points="${points([left, front, right, [right[0], right[1] + 4], [front[0], front[1] + 4], [left[0], left[1] + 4]])}" fill="${selected ? '#d3ae54' : '#75a99b'}" fill-opacity=".55" stroke="${border}" stroke-opacity=".55" stroke-width=".8"/>` : ''}
+      <polygon points="${outline}" fill="${selected ? 'url(#tea-card-active)' : available ? 'url(#tea-card-open)' : '#edf5ef'}" fill-opacity="${available ? '.93' : '.23'}" stroke="${border}" stroke-opacity="${available ? '.88' : '.50'}" stroke-width="${selected ? '1.75' : '1.15'}" ${available ? 'pointer-events="all"' : 'stroke-dasharray="5 5"'}/>
+      <g fill="none" stroke="${border}" stroke-opacity="${available ? '.36' : '.19'}" stroke-width=".82">${lines.join('')}</g>
+      ${sockets.join('')}
+    </g>`;
+  }
+
+  function labels(state, selectedLayer, text) {
+    return text.layers.map((name, layer) => {
+      const model = state.layers[layer];
+      const selected = layer === selectedLayer;
+      const y = layerCenter(layer);
+      const color = selected ? '#8c641a' : model ? ink : '#6a837b';
+      const mark = model?.type === 'cross' ? '＋' : model?.type === 'diagonal' ? '×' : '';
+      const [right] = project(layer, 0, 3);
+      return `<g pointer-events="none">
+        <path d="M${right + 6} ${y} h${435 - right - 6}" stroke="${color}" stroke-opacity="${model ? '.45' : '.28'}" stroke-dasharray="2 4"/>
+        <circle cx="439" cy="${y}" r="2" fill="${color}" opacity="${model ? '.68' : '.34'}"/>
+        <text x="449" y="${y + 4}" fill="${color}" font-size="13" font-weight="${selected ? '700' : '500'}">${name}</text>
+        <text x="495" y="${y + 4}" fill="${color}" font-size="12" font-weight="700">${mark}</text>
+      </g>`;
+    }).join('');
+  }
+
+  function finishedRoute(path, owner) {
+    if (!path?.length) return '';
+    const nodes = path.map(([layer, row, col]) => project(layer, row + .5, col + .5));
+    const color = owner === 0 ? '#a23c38' : '#20694c';
+    return `<g data-route-owner="${owner}" fill="none" pointer-events="none" aria-hidden="true">
+      <polyline points="${points(nodes)}" stroke="#fff9e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${points(nodes)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${nodes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${color}" stroke="#fff9e1" stroke-width="1.3"/>`).join('')}
+    </g>`;
+  }
+
+  function finishedRoutes(result) {
+    if (result?.paths) return result.paths.map(finishedRoute).join('');
+    return finishedRoute(result?.path, result?.routeOwner);
+  }
+
+  function connectionPreview(preview) {
+    if (!preview?.from || !preview.targets?.length) return '';
+    const [layer, row, col] = preview.from;
+    const [sourceX, sourceY] = project(layer, row + .5, col + .5);
+    const color = preview.type === 'diagonal' ? '#925564' : '#24656b';
+    const halo = '#fffcf0';
+    const destinations = preview.targets.map(([targetLayer, targetRow, targetCol]) => {
+      const [x, y] = project(targetLayer, targetRow + .5, targetCol + .5);
+      // Depth diagonals share the projected column of the straight connection.
+      const depthShift = targetRow - row;
+      const depthDiagonal = depthShift !== 0 && depthShift === targetCol - col;
+      const controlX = (sourceX + x) / 2 + Math.sign(depthShift) * 22;
+      const end = depthDiagonal ? `Q${controlX} ${(sourceY + y) / 2} ${x} ${y}` : `L${x} ${y}`;
+      return { x, y, line: `M${sourceX} ${sourceY} ${end}` };
+    });
+    return `<g class="tea-connection-preview" fill="none" pointer-events="none" aria-hidden="true">
+      <g stroke="${halo}" stroke-width="4.6" stroke-linecap="round">
+        ${destinations.map(({ line }) => `<path d="${line}"/>`).join('')}
+      </g>
+      <g stroke="${color}" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round">
+        ${destinations.map(({ line }) => `<path d="${line}"/>`).join('')}
+      </g>
+      ${destinations.map(({ x, y }) => `<ellipse cx="${x}" cy="${y}" rx="17.6" ry="8.6" stroke="${halo}" stroke-width="4.4"/>
+        <ellipse cx="${x}" cy="${y}" rx="17.6" ry="8.6" stroke="${color}" stroke-width="1.7"/>`).join('')}
+      <ellipse cx="${sourceX}" cy="${sourceY}" rx="19" ry="9.7" stroke="${halo}" stroke-width="5"/>
+      <ellipse cx="${sourceX}" cy="${sourceY}" rx="19" ry="9.7" stroke="${color}" stroke-width="2.6"/>
+    </g>`;
+  }
+
+  function draw(state, selectedLayer, preview = null, language = 'zh') {
+    const text = labelsByLanguage[language] || labelsByLanguage.zh;
+    const cards = text.layers.map((_, layer) => card(layer, state.layers[layer], layer === selectedLayer)).join('');
+    return `<svg class="tea-cup-svg" viewBox="55 23 455 475" width="455" height="475" role="img" aria-label="${text.board}">
+      <defs>
+        <linearGradient id="tea-glass" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
+          <stop stop-color="#84b5a6" stop-opacity=".20"/><stop offset=".17" stop-color="#eff6e9" stop-opacity=".29"/>
+          <stop offset=".53" stop-color="#f8fbf4" stop-opacity=".10"/><stop offset=".9" stop-color="#8eb8ac" stop-opacity=".17"/>
+          <stop offset="1" stop-color="#659484" stop-opacity=".24"/>
+        </linearGradient>
+        <linearGradient id="tea-card-open" x2="0" y2="1"><stop stop-color="#f4f9ed" stop-opacity=".57"/><stop offset="1" stop-color="#9bcdb8" stop-opacity=".35"/></linearGradient>
+        <linearGradient id="tea-card-active" x2="0" y2="1"><stop stop-color="#fff9dc" stop-opacity=".9"/><stop offset="1" stop-color="#f0d67f" stop-opacity=".59"/></linearGradient>
+        <radialGradient id="tea-disc-red" cx=".37" cy=".23" r=".82"><stop stop-color="#ef9180"/><stop offset="1" stop-color="#c45247"/></radialGradient>
+        <radialGradient id="tea-disc-green" cx=".37" cy=".23" r=".82"><stop stop-color="#669f84"/><stop offset="1" stop-color="#28624d"/></radialGradient>
+        <radialGradient id="tea-disc-black" cx=".37" cy=".23" r=".82"><stop stop-color="#545a54"/><stop offset="1" stop-color="#252a28"/></radialGradient>
+        <radialGradient id="tea-disc-yellow" cx=".37" cy=".23" r=".82"><stop stop-color="#ffe481"/><stop offset="1" stop-color="#e8b93b"/></radialGradient>
+        <radialGradient id="tea-shadow"><stop stop-color="#354d3e" stop-opacity=".21"/><stop offset="1" stop-color="#354d3e" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g pointer-events="none">
+        <ellipse cx="267" cy="469" rx="180" ry="23" fill="url(#tea-shadow)"/>
+        <path d="M101 69C101 49 173 33 264 33s163 16 163 36L388 441c-2 17-58 30-124 30s-122-13-124-30Z" fill="url(#tea-glass)"/>
+        <path d="M101 69L140 441c2 17 58 30 124 30s122-13 124-30l39-372" fill="none" stroke="#58887a" stroke-opacity=".62" stroke-width="1.8"/>
+        <path d="M140 441c1-13 56-26 124-26s123 13 124 26" fill="none" stroke="#629483" stroke-opacity=".29" stroke-dasharray="3 4"/>
+        <ellipse cx="264" cy="69" rx="163" ry="36" fill="#f0f7ec" fill-opacity=".22" stroke="#658e80" stroke-opacity=".48" stroke-width="1.1"/>
+      </g>
+      ${cards}
+      ${state.result ? '' : connectionPreview(preview)}
+      ${finishedRoutes(state.result)}
+      <g pointer-events="none" fill="none">
+        <path d="M101 69c0 20 72 36 163 36s163-16 163-36M140 442c6 16 60 27 124 27s118-11 124-27" stroke="#659184" stroke-opacity=".69" stroke-width="1.45"/>
+        <path d="M115 89l33 305M125 109l19 180M411 107l-16 164M160 451c22 9 61 14 99 14" stroke="#fff" stroke-opacity=".69" stroke-linecap="round" stroke-width="2.2"/>
+      </g>
+      ${labels(state, selectedLayer, text)}
+    </svg>`;
+  }
+
+  return { draw };
+})();
+
+
+const TeaAtlas = (() => {
+  const alphabet = "ABC";
+  const pageSize = 12;
+  const orderLabel = order => order.map(type => type === "cross" ? "＋" : "×").join("");
+  const coord = ([, row, col]) => alphabet[col] + (row + 1);
+  const get = id => document.getElementById(id);
+
+  function bind(getState, getLanguage = () => "zh") {
+    const dialog = get("route-atlas");
+    const orderSelect = get("atlas-order");
+    const scopeSelect = get("atlas-scope");
+    const info = get("atlas-info");
+    const rows = get("atlas-rows");
+    const missingHeading = get("atlas-missing");
+    const pageField = get("atlas-page");
+    const prev = get("atlas-prev");
+    const next = get("atlas-next");
+    const pagesLabel = get("atlas-pages");
+    const summaryRows = get("atlas-summary-rows");
+    const local = (zh, en) => getLanguage() === "en" ? en : zh;
+    const formatNumber = value => value.toLocaleString(local("zh-CN", "en-US"));
+    const orders = TeaRoutes.orders.map(order => ({
+      order,
+      key: TeaRoutes.orderKey(order),
+      label: orderLabel(order)
+    }));
+    let routes = [];
+    let page = 1;
+    let live = false;
+
+    for (const {key, label} of orders) {
+      orderSelect.add(new Option(label, key));
+    }
+
+    function renderSummary() {
+      summaryRows.innerHTML = [...orders, {label: local("全部", "All")}].map(({order, label}) => {
+        const counts = TeaRoutes.counts(order);
+        const total = counts.reduce((sum, count) => sum + count, 0);
+        return '<tr><th scope="row" class="route-order">' + label + '</th>' +
+          [...counts, total].map(count => '<td>' + formatNumber(count) + '</td>').join("") + '</tr>';
+      }).join("");
+    }
+
+    function renderPage() {
+      const pages = Math.max(1, Math.ceil(routes.length / pageSize));
+      page = Math.max(1, Math.min(pages, page));
+      const start = (page - 1) * pageSize;
+      missingHeading.hidden = !live;
+      rows.innerHTML = routes.length ? routes.slice(start, start + pageSize).map(({route, label, missing}) =>
+        '<tr><td class="route-order">' + label + '</td>' + route.path.map((point, index) =>
+          '<td' + (index === route.path.length - 1 ? ' class="top-coordinate"' : '') + '>' + coord(point) + '</td>'
+        ).join("") + (live ? '<td>' + missing + '</td>' : '') + '</tr>'
+      ).join("") : '<tr><td colspan="' + (live ? 7 : 6) + '">' +
+        local("当前条件下没有路线。", "No routes match these filters.") + '</td></tr>';
+      pageField.max = pages;
+      pageField.value = page;
+      pageField.disabled = pages === 1;
+      pagesLabel.textContent = local(formatNumber(pages) + " 页", formatNumber(pages));
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+    }
+
+    function renderInfo() {
+      const count = formatNumber(routes.length);
+      const heading = local(count + ' 条路线', count + (routes.length === 1 ? ' route' : ' routes'));
+      const description = live
+        ? local('路线按还差几格排序。黑子和对手的棋会阻断路线，黄子算作双方的棋。后续抽签和黄子落点仍会改变局面。',
+          'Sorted by empty spaces. Black and opposing pieces block paths, and yellow counts for both sides. Future draws and yellow placements can change the board.')
+        : local('按插卡顺序统计从第一层到第五层的所有路线。',
+          'Counts cover every route from the first layer to the fifth for each card order.');
+      info.innerHTML = '<strong>' + heading + '</strong>' + local('。', '. ') + description;
+    }
+
+    function filter() {
+      const state = getState();
+      const wantedOrder = orderSelect.value;
+      live = scopeSelect.value !== "all";
+      const player = Number(scopeSelect.value);
+      routes = [];
+      for (const {order, key, label} of orders) {
+        if (wantedOrder !== "all" && key !== wantedOrder) continue;
+        if (live && !TeaRoutes.matchesPrefix(order, state.layers)) continue;
+        for (const route of TeaRoutes.getRoutes(order)) {
+          const missing = live ? TeaRoutes.missing(route, state.layers, player) : 0;
+          if (missing !== null) routes.push({route, label, missing});
+        }
+      }
+      if (live) routes.sort((a, b) => a.missing - b.missing);
+      page = 1;
+      renderInfo();
+      renderPage();
+    }
+
+    get("open-atlas").addEventListener("click", () => {
+      filter();
+      dialog.showModal();
+    });
+    for (const select of [orderSelect, scopeSelect]) select.addEventListener("change", filter);
+    prev.addEventListener("click", () => { page--; renderPage(); });
+    next.addEventListener("click", () => { page++; renderPage(); });
+    function jump() {
+      page = Math.trunc(Number(pageField.value)) || 1;
+      renderPage();
+    }
+    pageField.addEventListener("change", jump);
+    get("atlas-pager").addEventListener("submit", event => {
+      event.preventDefault();
+      jump();
+    });
+    renderSummary();
+    return () => {
+      renderSummary();
+      if (dialog.open) {
+        renderInfo();
+        renderPage();
+      }
+    };
+  }
+
+  return {bind};
+})();
+
+
+(() => {
+  "use strict";
+
+  const get = id => document.getElementById(id);
+  const ui = {
+    cup: get("cup"),
+    cupHint: get("cup-hint"),
+    count: get("layer-count"),
+    players: get("players"),
+    status: get("move-status"),
+    reward: get("yellow-earned"),
+    cards: get("cards"),
+    draw: get("draw-black"),
+    layers: get("layers"),
+    caption: get("selected-caption"),
+    info: get("layer-info"),
+    grid: get("grid"),
+    surfaces: get("board-surfaces"),
+    inspectToggle: get("inspect-toggle"),
+    inspector: get("link-inspector"),
+    own: get("own-disc"),
+    yellow: get("yellow-disc"),
+    pieceHint: get("piece-hint"),
+    undo: document.querySelector('[data-action="undo"]'),
+    reset: document.querySelector('[data-action="reset"]')
+  };
+  const staticText = Array.from(document.querySelectorAll("[data-en]"), node =>
+    [node, node.textContent, node.dataset.en]);
+  const staticLabels = Array.from(document.querySelectorAll("[data-en-label]"), node =>
+    [node, node.getAttribute("aria-label"), node.dataset.enLabel]);
+  const languageButtons = document.querySelectorAll("[data-language]");
+  const openingTurns = [3, 6, 9, 12];
+  const pieceClasses = ["team-red", "team-green", "team-black", "team-yellow"];
+  const pieceColors = ["#c45247", "#28624d", "#252a28", "#e8b93b"];
+
+  let language = "zh";
+  let game = TeaGame.newGame();
+  let selected = 0;
+  let inspecting = false;
+  let inspectIndex = 4;
+  let useYellow = false;
+
+  const t = (zh, en) => language === "en" ? en : zh;
+  const layerNames = () => t(["茶底", "柠檬", "薄荷", "冰", "顶层"], ["Base", "Lemon", "Mint", "Ice", "Top"]);
+  const layerLabel = index => {
+    const name = layerNames()[index];
+    return t(index === 4 ? name : name + "层", name + " layer");
+  };
+  const playerNames = () => t(["红方", "绿方"], ["Red", "Green"]);
+  const pieceNames = () => [...playerNames(), t("黑子，占位", "Black obstacle"), t("共用黄子", "Shared yellow disc")];
+  const coordinate = (row, col) => "ABC"[col] + (row + 1);
+  const cellName = index => coordinate(Math.floor(index / 3), index % 3);
+  const canPlace = () => !game.result && !TeaGame.needsCard(game) && !TeaGame.needsDraw(game);
+
+  function getCards() {
+    return {
+      cross: {symbol: "＋", name: t("十字卡", "Cross card"), link: t("正对格和上下左右", "aligned and orthogonal squares")},
+      diagonal: {symbol: "×", name: t("斜线卡", "Diagonal card"), link: t("正对格和四个斜角", "aligned and diagonal squares")}
+    };
+  }
+
+  function getMoveText() {
+    const players = playerNames();
+    if (game.result) {
+      const {winner, routeOwner, reason, path} = game.result;
+      const step = t("对局结束", "Game over");
+      if (winner === null) {
+        const hint = reason === "full" ? t("满盘仍没有茶路接通。", "The cup is full and neither path is complete.")
+          : t("两条茶路同时接通。", "Both paths completed at the same time.");
+        return [step, t("和棋", "Draw"), hint];
+      }
+      const route = path.map(([, row, col]) => coordinate(row, col)).join(" → ");
+      const hint = t(players[routeOwner] + "的茶路已接通，因此判负。",
+        players[routeOwner] + "’s path is complete, so " + players[routeOwner] + " loses.");
+      return [step, t(players[winner] + "获胜", players[winner] + " wins"), hint + " " + route];
+    }
+
+    const name = players[game.player];
+    const step = t("第 " + game.turn + " 手 · " + name, "Turn " + game.turn + " · " + name);
+    if (TeaGame.needsCard(game)) {
+      const next = layerLabel(game.layers.length);
+      return [step, t("插入一张透明卡", "Insert a transparent card"),
+        t("选择" + next + "的连接方式。", "Choose how the " + next + " connects to the layer below.")];
+    }
+    if (TeaGame.needsDraw(game)) {
+      return [step, t("抽签决定黑子位置", "Draw the black disc’s square"),
+        t(name + "抽签。新层的一个随机格将被占住。", name + " draws one square. The black disc blocks it for both players.")];
+    }
+    if (inspecting) {
+      return [step, t("查看连线", "Inspect links"),
+        t("点一个格子看接点。点「返回落子」继续。", "Select a square to see its connections, then return to play.")];
+    }
+    if (game.pending) {
+      const {layer, index} = game.lastDraw;
+      const square = cellName(index);
+      return [step, t("在空格落子", "Place a disc"),
+        t(layerLabel(layer) + "的 " + square + " 已放黑子。你可以在任一开放层的空格落子。",
+          "The black disc is at " + square + " on the " + layerLabel(layer) + ". Play in any empty square on an open layer.")];
+    }
+    if (game.turn === 1) {
+      return [step, t("在茶底放第一枚棋", "Place the first disc on the base"),
+        t("点杯底或九宫格的任意空格。", "Select any empty square on the cup or placement grid.")];
+    }
+    const next = openingTurns.find(turn => turn > game.turn);
+    return [step, t("选择一层，在空格落子", "Choose a layer and place a disc"),
+      next ? t("第 " + next + " 手将开启" + layerLabel(game.layers.length) + "。",
+        "The " + layerLabel(game.layers.length) + " opens on turn " + next + ".")
+        : t("让对手先接通从茶底到顶层的茶路，你就赢。", "Complete your opponent’s path from the base to the top layer to win.")];
+  }
+
+  function connectedIndices(type, index) {
+    const row = Math.floor(index / 3);
+    const col = index % 3;
+    return Array.from({length: 9}, (_, i) => i).filter(i =>
+      TeaGame.links(type, row, col, Math.floor(i / 3), i % 3));
+  }
+
+  function connectionMap(type, index, indices, cells = []) {
+    const center = i => [16 + i % 3 * 26, 16 + Math.floor(i / 3) * 26];
+    const [x, y] = center(index);
+    const points = Array.from({length: 9}, (_, i) => {
+      const [cx, cy] = center(i);
+      const lit = indices.includes(i);
+      const dot = '<circle class="' + (lit ? 'map-target' : 'map-dot') + '" cx="' + cx +
+        '" cy="' + cy + '" r="' + (lit ? 5.7 : 2.8) + '"/>';
+      const fill = pieceColors[cells[i]];
+      if (!fill) return dot;
+      return dot + '<circle cx="' + cx + '" cy="' + cy +
+        '" r="3.8" fill="' + fill + '" stroke="#fffdf5" stroke-width="1.1"/>';
+    }).join("");
+    return '<svg class="link-map ' + type + '" viewBox="0 0 84 84" aria-hidden="true">' +
+      '<rect class="map-grid" x="3" y="3" width="78" height="78" rx="2"/>' +
+      '<path class="map-grid" d="M29 3V81M55 3V81M3 29H81M3 55H81"/>' + points +
+      '<circle class="map-aligned" cx="' + x + '" cy="' + y + '" r="8.6"/></svg>';
+  }
+
+  function getConnectionPreview() {
+    if (!inspecting || game.layers.length < 2 || game.result) return null;
+    const peer = selected === 0 ? 1 : selected - 1;
+    const type = game.layers[Math.max(selected, peer)].type;
+    const indices = connectedIndices(type, inspectIndex);
+    return {
+      from: [selected, Math.floor(inspectIndex / 3), inspectIndex % 3],
+      targets: indices.map(i => [peer, Math.floor(i / 3), i % 3]),
+      type, peer, indices
+    };
+  }
+
+  function renderPlayers() {
+    ui.players.innerHTML = playerNames().map((name, player) => {
+      const active = !game.result && game.player === player;
+      const won = game.result?.winner === player;
+      const lost = game.result?.routeOwner === player;
+      const label = won ? t("胜", "Won") : lost ? t("负", "Lost") : active ? t("行动中", "To play") : "";
+      const inStock = game.yellow[player];
+      const stock = t("黄子 " + inStock, "Yellow " + inStock);
+      return '<div class="player ' + pieceClasses[player] + (active ? ' active' : '') + '">' +
+        '<span class="team-dot" aria-hidden="true"></span><span>' + name +
+        '</span><small class="stock' + (inStock ? '' : ' spent') + '">' + stock + '</small>' +
+        (label ? '<span class="player-state">' + label + '</span>' : '') + '</div>';
+    }).join("");
+  }
+
+  function renderCardChoices() {
+    ui.draw.hidden = !TeaGame.needsDraw(game);
+    ui.cards.hidden = !TeaGame.needsCard(game);
+    ui.cards.innerHTML = ui.cards.hidden ? "" :
+      '<p class="card-example">' + t("以新层 B2 为例。亮点是下层可接位置，圆圈是正对格。",
+        "From B2 on the new layer, the dots show reachable squares below and the ring marks the aligned square.") + '</p>' +
+      Object.entries(getCards()).map(([type, card]) => {
+        const count = game.cards[type];
+        return '<button class="card-choice" type="button" data-card="' + type + '"' +
+          (count ? "" : " disabled") + '>' + connectionMap(type, 4, connectedIndices(type, 4)) + '<span>' +
+          '<strong>' + card.symbol + ' ' + card.name + '</strong>' +
+          '<small>' + card.link + '</small><small>' + t("余 " + count + " 张", count + " left") + '</small></span></button>';
+      }).join("");
+  }
+
+  function renderLayerTabs() {
+    const cards = getCards();
+    ui.layers.innerHTML = layerNames().map((name, i) => {
+      const layer = game.layers[i];
+      const card = cards[layer?.type];
+      const symbol = layer ? (card?.symbol || "•") : "–";
+      const status = layer ? (card?.name || t("茶底卡", "Base card")) : t("未开放", "Locked");
+      const label = layerLabel(i) + t("，", ", ") + status;
+      return '<button class="layer-tab" type="button" data-layer="' + i +
+        '" aria-pressed="' + (i === selected) + '" aria-label="' + label + '"' +
+        (layer ? "" : " disabled") + '>' + name + '<small aria-hidden="true">' + symbol + '</small></button>';
+    }).join("");
+  }
+
+  function renderPiecePicker() {
+    const active = !inspecting && canPlace();
+    const stocked = game.yellow[game.player];
+    ui.own.disabled = !active;
+    ui.yellow.disabled = !active || !stocked;
+    ui.own.setAttribute("aria-pressed", !useYellow);
+    ui.yellow.setAttribute("aria-pressed", useYellow);
+    ui.own.firstElementChild.className = "disc " + pieceClasses[game.player];
+    ui.own.lastElementChild.textContent = t(game.player === 0 ? "红子" : "绿子", playerNames()[game.player] + " disc");
+    ui.yellow.lastElementChild.textContent = t("共用黄子 · " + stocked + " 枚", "Shared yellow · " + stocked + " left");
+    ui.pieceHint.hidden = !active || (!useYellow && stocked > 0);
+    ui.pieceHint.textContent = useYellow ? t("落下后，红绿双方都能用这枚棋连线。",
+      "Once placed, this disc can connect either player’s path.")
+      : t("用 3 枚己方普通棋在同一层连成直线，即可获得黄子。",
+        "Line up three of your regular discs on one layer to earn a yellow disc.");
+    document.documentElement.style.setProperty("--player", useYellow ? "var(--yellow)"
+      : game.player === 0 ? "var(--red)" : "var(--green)");
+  }
+
+  function renderGrid() {
+    const layer = game.layers[selected];
+    const name = layerNames()[selected];
+    const pieces = pieceNames();
+    const card = getCards()[layer.type];
+    const blocked = !inspecting && !canPlace();
+    const result = game.result;
+    const redPath = result?.paths?.[0] || (result?.routeOwner === 0 ? result.path : []);
+    const greenPath = result?.paths?.[1] || (result?.routeOwner === 1 ? result.path : []);
+    ui.caption.textContent = t("第 " + (selected + 1) + " 层 · " + name, "Layer " + (selected + 1) + " · " + name);
+    const connection = card ? t(card.symbol + " 接下层的" + card.link, card.symbol + " Links below to " + card.link)
+      : t("茶路从这一层出发", "Each path starts on this layer");
+    ui.info.textContent = inspecting ? t("点一格，查看它能接到相邻层的哪些位置。", "Select a square to see its links to the adjacent layer.")
+      : connection;
+    ui.grid.setAttribute("aria-label", layerLabel(selected) + t("九宫格", " grid"));
+    ui.grid.innerHTML = layer.cells.map((piece, index) => {
+      const row = Math.floor(index / 3);
+      const col = index % 3;
+      const onPath = path => path.some(([i, r, c]) => i === selected && r === row && c === col);
+      const red = onPath(redPath);
+      const green = onPath(greenPath);
+      const origin = inspecting && index === inspectIndex;
+      const label = cellName(index) + ", " + (piece === null ? t("空格", "Empty square") : pieces[piece]) +
+        (red || green ? t("，已接通的茶路", ", Completed path") : "");
+      return '<button type="button" class="cell' + (red || green ? ' route' : '') + (red ? ' route-red' : '') +
+        (green ? ' route-green' : '') + (origin ? ' link-origin' : '') +
+        '" data-cell="' + index + '" aria-label="' + label + '" aria-disabled="' +
+        (blocked || (!inspecting && piece !== null)) + '"' +
+        (inspecting ? ' aria-pressed="' + origin + '"' : '') + '>' +
+        (piece === null ? '' : '<span class="disc ' + pieceClasses[piece] + '" aria-hidden="true"></span>') + '</button>';
+    }).join("");
+  }
+
+  function renderBoard() {
+    const preview = getConnectionPreview();
+    ui.cup.toggleAttribute("data-placeable", !inspecting && canPlace());
+    ui.cup.innerHTML = TeaCup.draw(game, selected, preview, language);
+    ui.cupHint.textContent = preview ? t("虚线表示卡片允许的连接。黑子会挡路。", "Dashed lines show the card’s links. Black discs block paths.")
+      : t("点空格落子，点卡片边缘切换杯层。", "Select an empty square to play or a card edge to change layers.");
+    ui.inspectToggle.hidden = game.layers.length < 2 || !!game.result;
+    ui.inspectToggle.disabled = TeaGame.needsDraw(game);
+    ui.inspectToggle.setAttribute("aria-pressed", inspecting);
+    ui.inspectToggle.textContent = inspecting ? t("返回落子", "Return to play") : t("查看连线", "Inspect links");
+    ui.surfaces.toggleAttribute("data-inspect", !!preview);
+    ui.inspector.hidden = !preview;
+    renderGrid();
+    if (!preview) return;
+
+    const {type, peer, from, targets, indices} = preview;
+    const card = getCards()[type];
+    const layers = layerNames();
+    const source = layers[selected] + " " + coordinate(from[1], from[2]);
+    const target = layerLabel(peer);
+    const targetCoords = targets.map(([, row, col]) => coordinate(row, col)).join(t("、", ", "));
+    ui.inspector.innerHTML = '<strong>' + source + ' → ' + target + '</strong>' +
+      connectionMap(type, inspectIndex, indices, game.layers[peer].cells) +
+      '<p>' + card.symbol + t(" 可接 ", " links to ") + targetCoords + '</p>';
+  }
+
+  function render() {
+    if (game.layers.length < 2 || game.result) inspecting = false;
+    const [step, title, hint] = getMoveText();
+    renderPlayers();
+    ui.status.innerHTML = '<div class="eyebrow">' + step + '</div><h2>' + title + '</h2><p>' + hint + '</p>';
+    const earned = game.lastMove?.earnedYellow;
+    ui.reward.hidden = !earned;
+    if (earned) {
+      const name = playerNames()[game.lastMove.player];
+      const layer = layerLabel(game.lastMove.layer);
+      ui.reward.textContent = t(name + "在" + layer + "连成 " + earned + " 条线，获得 " + earned + " 枚黄子。",
+        name + " earned " + earned + (earned === 1 ? " yellow disc" : " yellow discs") + " on the " + layer + ".");
+    } else {
+      ui.reward.textContent = "";
+    }
+    const count = game.layers.length;
+    ui.count.textContent = t("已开放 " + count + " / 5 层", count + " / 5 layers open");
+    renderCardChoices();
+    renderLayerTabs();
+    renderPiecePicker();
+    renderBoard();
+    ui.undo.disabled = !TeaGame.canUndo(game);
+    ui.undo.textContent = game.pending ? t("撤销插卡", "Undo card") : t("撤销", "Undo");
+    ui.reset.textContent = game.result ? t("再开一局", "Play again") : t("重开", "Restart");
+  }
+
+  function selectLayer(layer, focusTab) {
+    if (!game.layers[layer] || selected === layer) return;
+    selected = layer;
+    inspectIndex = 4;
+    renderLayerTabs();
+    renderBoard();
+    if (focusTab) ui.layers.querySelector('[data-layer="' + layer + '"]').focus();
+  }
+
+  function inspectCell(layer, index, keepFocus) {
+    selected = layer;
+    inspectIndex = index;
+    renderLayerTabs();
+    renderBoard();
+    if (keepFocus) ui.grid.querySelector('[data-cell="' + index + '"]').focus({preventScroll: true});
+  }
+
+  function placeDisc(layer, index, keepFocus) {
+    if (!TeaGame.place(game, layer, Math.floor(index / 3), index % 3, useYellow)) return false;
+    selected = layer;
+    useYellow = false;
+    render();
+    if (keepFocus) {
+      const next = !ui.cards.hidden ? ui.cards.querySelector("[data-card]:not(:disabled)")
+        : ui.grid.querySelector('[data-cell="' + index + '"]');
+      next?.focus({preventScroll: true});
+    }
+    return true;
+  }
+
+  ui.cup.addEventListener("click", event => {
+    const plate = event.target.closest("[data-cup-layer]");
+    if (!plate) return;
+    const layer = Number(plate.dataset.cupLayer);
+    const socket = event.target.closest("[data-cup-cell]");
+    if (socket && inspecting) {
+      inspectCell(layer, Number(socket.dataset.cupCell), false);
+      return;
+    }
+    if (socket && placeDisc(layer, Number(socket.dataset.cupCell), false)) return;
+    selectLayer(layer, false);
+  });
+
+  ui.layers.addEventListener("click", event => {
+    const tab = event.target.closest("[data-layer]");
+    if (tab && !tab.disabled) selectLayer(Number(tab.dataset.layer), true);
+  });
+
+  ui.cards.addEventListener("click", event => {
+    const button = event.target.closest("[data-card]");
+    if (!button || !TeaGame.insertCard(game, button.dataset.card)) return;
+    selected = game.layers.length - 1;
+    inspecting = false;
+    render();
+    ui.draw.focus({preventScroll: true});
+  });
+
+  ui.draw.addEventListener("click", () => {
+    if (TeaGame.drawBlack(game) === null) return;
+    selected = game.layers.length - 1;
+    render();
+    ui.grid.querySelector('[aria-disabled="false"]')?.focus({preventScroll: true});
+  });
+
+  ui.grid.addEventListener("click", event => {
+    const button = event.target.closest("[data-cell]");
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
+    const index = Number(button.dataset.cell);
+    if (inspecting) inspectCell(selected, index, true);
+    else placeDisc(selected, index, true);
+  });
+
+  ui.own.addEventListener("click", () => {
+    useYellow = false;
+    renderPiecePicker();
+  });
+
+  ui.yellow.addEventListener("click", () => {
+    useYellow = true;
+    renderPiecePicker();
+  });
+
+  ui.inspectToggle.addEventListener("click", () => {
+    inspecting = !inspecting;
+    inspectIndex = 4;
+    render();
+  });
+
+  ui.undo.addEventListener("click", () => {
+    if (!TeaGame.undo(game)) return;
+    selected = Math.min(selected, game.layers.length - 1);
+    useYellow = false;
+    inspecting = false;
+    render();
+  });
+
+  ui.reset.addEventListener("click", () => {
+    if (!game.result && TeaGame.canUndo(game) && !window.confirm(t("结束当前对局，重新开始？", "End this game and start over?"))) return;
+    game = TeaGame.newGame(1 - game.first);
+    selected = 0;
+    useYellow = false;
+    inspecting = false;
+    render();
+  });
+
+  const refreshAtlas = TeaAtlas.bind(() => game, () => language);
+  languageButtons.forEach(button => button.addEventListener("click", () => {
+    language = button.dataset.language;
+    document.documentElement.lang = t("zh-CN", "en");
+    document.title = t("茶路五连｜《空位》桌游", "Tea Five | Empty Space");
+    staticText.forEach(([node, zh, en]) => { node.textContent = t(zh, en); });
+    staticLabels.forEach(([node, zh, en]) => node.setAttribute("aria-label", t(zh, en)));
+    languageButtons.forEach(control => control.setAttribute("aria-pressed", control === button));
+    render();
+    refreshAtlas();
+  }));
+
+  render();
+  get("launch-help").hidden = true;
+  get("game-console").hidden = false;
+})();
+
+</script>
+</body>
+</html>

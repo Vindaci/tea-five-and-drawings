@@ -3,17 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Works on paper by Huang Jiaxiong, including architectural sketches, drawings, and studies in color.">
+  <meta name="description" content="Play Tea Five and explore the sketches, drawings, and studies of Huang Jiaxiong.">
   <meta name="theme-color" content="#fff">
-  <title>Works on Paper | Huang Jiaxiong</title>
+  <title>Tea Five &amp; Works on Paper | Huang Jiaxiong</title>
   <link rel="stylesheet" href="style.css?v=2">
   <script src="gallery.js" defer></script>
+  <style>
+    .game-embed { margin-block: 2rem 0; scroll-margin-top: 1rem; }
+    .game-embed iframe { display: block; width: 100%; height: 850px; border: 0; background: #f5f1e5; }
+    .game-embed p { margin-top: .6rem; text-align: right; color: var(--muted); font-size: .82rem; }
+    .game-embed a:hover { text-decoration: underline; }
+    @media (max-width: 700px) {
+      .game-embed { margin-top: 1rem; }
+      .game-embed iframe { height: 1250px; }
+    }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the work</a>
   <header class="site-header frame" id="top">
     <a class="wordmark" href="#top">Huang Jiaxiong</a>
-    <nav aria-label="Work categories">
+    <nav aria-label="Portfolio">
+      <a href="#tea-five">Tea Five</a>
+      <a href="#title">Works on Paper</a>
       <a href="#color-study">Color</a>
       <a href="#drawing">Drawing</a>
       <a href="#architecture">Architecture</a>
@@ -23,6 +35,27 @@
   </header>
 
   <main class="frame" id="main">
+    <section class="game-embed" id="tea-five" aria-label="Tea Five game">
+      <iframe id="tea-five-game" src="tea-five.html" title="Tea Five playable board game"></iframe>
+      <p><a href="tea-five.html">Open game in its own page</a></p>
+    </section>
+    <script>
+      const gameFrame = document.getElementById("tea-five-game");
+      let gameObserver;
+      function fitGameFrame() {
+        gameObserver?.disconnect();
+        const gameSheet = gameFrame.contentDocument?.querySelector(".sheet");
+        if (!gameSheet) return;
+        const resize = () => {
+          gameFrame.style.height = Math.ceil(gameSheet.getBoundingClientRect().height) + "px";
+        };
+        resize();
+        gameObserver = new ResizeObserver(resize);
+        gameObserver.observe(gameSheet);
+      }
+      gameFrame.addEventListener("load", fitGameFrame);
+      fitGameFrame();
+    </script>
     <h1 id="title">Works on Paper</h1>
 <section id="color-study" class="collection" aria-labelledby="color-study-title"><div class="opener art-right">
 <header class="collection-heading"><h2 id="color-study-title">Formal Language</h2>
